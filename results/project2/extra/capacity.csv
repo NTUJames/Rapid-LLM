@@ -1,0 +1,9 @@
+prompt_tokens,prefill_logits,attention,output_tokens,max_batch
+8192,all_tokens,dense,128,14
+8192,all_tokens,sliding,128,17
+8192,last_token,dense,128,51
+8192,last_token,sliding,128,117
+32768,all_tokens,dense,128,3
+32768,all_tokens,sliding,128,4
+32768,last_token,dense,128,12
+32768,last_token,sliding,128,33

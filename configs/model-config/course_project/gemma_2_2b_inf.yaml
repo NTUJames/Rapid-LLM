@@ -1,0 +1,39 @@
+# Gemma 2 2B text model; official dimensions and native attention pattern.
+# Source: https://github.com/google/gemma_pytorch/blob/main/gemma/config.py
+# get_config_for_2b_v2 (not the first-generation get_config_for_2b).
+# llama selects the three-projection gated MLP approximation; Gemma uses GeGLU.
+# Extra Gemma norms and softcapping are not separately modeled.
+model_param:
+  mode: LLM
+  run_type: inference
+  model_id: gemma_2_2b
+  model_type: llama
+  tied_embeddings: true
+  global_batch_size: 4
+  gradient_accumulation_steps: 1
+  seq_len: 2176
+  decode_len: 128
+  hidden_dim: 2304
+  num_layers: 26
+  vocab_size: 256000
+  intermediate_size: 9216
+  attention:
+    attention_type: gqa
+    num_heads: 8
+    kv_heads: 4
+    head_dim: 256
+    use_flashattention: true
+    attention_tile_size: 128
+    window:
+      window_size: 4096
+      local_global_interval: 2
+      last_layer_global: false
+  moe:
+    num_experts: 1
+    top_k: 1
+    moe_intermediate_size: 9216
+    n_shared_experts: 0
+    moe_layer_freq: 1
+    first_k_dense_replace: 26
+inference_param:
+  sample_every: -1

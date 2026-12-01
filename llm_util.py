@@ -630,7 +630,13 @@ def multihead_decoder_gemm(self, batch_size, seq_len, d_model, num_heads, kv_hea
     else:
         gemms["ffn1"] = (batch_size, seq_len, d_model, projected_dim)
         gemms["ffn2"] = (batch_size, seq_len, intermediate_size, d_model) 
-    gemms["linear"] = (batch_size, seq_len, d_model, vocab_size)
+    # Optional (helper H1, Project 2 case study): serving engines that sample only
+    # the last prompt token compute its logits alone. Off unless the model YAML sets
+    # project_param.prefill_logits: last_token; decode (seq_len 1) is unaffected.
+    logit_rows = seq_len
+    if (getattr(self, "project_param", None) or {}).get("prefill_logits") == "last_token":
+        logit_rows = 1
+    gemms["linear"] = (batch_size, logit_rows, d_model, vocab_size)
     gemms["router"] = (
         batch_size,
         seq_len,
