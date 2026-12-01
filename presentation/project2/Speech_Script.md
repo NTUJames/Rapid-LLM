@@ -182,6 +182,36 @@ Structure required by the course: 2–3 concept slides, 3–4 slides on modeling
 **EN:** We haven't run it. Decode here is limited by memory reads, so on a GPU with more bandwidth all the times should drop, but the cost of a global layer should still follow its extra KV traffic divided by bandwidth.
 **中文：** 我們還沒跑。這裡的 decode 受限於記憶體讀取，所以在頻寬更高的 GPU 上，所有時間都應該下降，但每層全域層的成本應該仍然等於它多讀的 KV 除以頻寬。
 
+### Questions about the Gemma 3 report [5]
+
+**Q9. Why does Gemma 3 use a 5:1 pattern and a 1,024-token window?**
+**EN:** To keep the KV cache small at long context. The report says the goal is to reduce KV-cache memory that "tends to explode with long context," so it uses more local layers per global layer and a short local span. Gemma 2 used 1:1 with a 4,096 window.
+**中文：** 為了在長上下文時讓 KV cache 保持小。報告指出，目的是減少「在長上下文下會爆增」的 KV cache 記憶體，所以每層全域層搭配更多局部層，並讓局部層的視窗很短。Gemma 2 用的是 1:1、視窗 4,096。
+
+**Q10. Doesn't that hurt model quality?**
+**EN:** Very little, according to the report's ablations. Figure 3 shows minimal perplexity change when changing the local:global ratio, even at 7:1. Figure 4 shows the sliding window can be reduced significantly without hurting perplexity. These come from models trained with each setting, so the comparison is fair.
+**中文：** 根據報告的消融實驗，影響很小。Figure 3 顯示改變局部:全域比例時 perplexity 幾乎不變，即使到 7:1 也一樣。Figure 4 顯示視窗可以大幅縮小而不影響 perplexity。這些結果來自每種設定分別訓練的模型，所以比較是公平的。
+
+**Q11. How much memory does it save?**
+**EN:** The report's Figure 5, for a 2B model with a 32K context, shows the KV cache adds about 60% memory overhead with global-only attention, and under 15% with sliding windows of 1,024. Our KV model gives 57% and 10% for Gemma 3 4B with 5:1, which is consistent.
+**中文：** 報告的 Figure 5 以 2B 模型、32K 上下文為例：全部全域時 KV cache 約帶來 60% 的記憶體額外負擔，使用 1,024 的滑動視窗則低於 15%。我們的 KV 模型對 Gemma 3 4B（5:1）算出 57% 和 10%，結果一致。
+
+**Q12. Why keep any global layers at all?**
+**EN:** Global layers carry long-range information. A local layer can only see the last 1,024 tokens, so something has to connect distant parts of a 128K context. Gemma 3 even raises the RoPE base frequency from 10k to 1M on the global layers only, so they handle long distances, while local layers keep 10k.
+**中文：** 全域層負責傳遞長距離資訊。局部層只看得到最近 1,024 個 token，所以需要有層能連接 128K 上下文中相距很遠的部分。Gemma 3 甚至只把全域層的 RoPE base 從 10k 調到 1M，讓它們專門處理長距離，局部層則維持 10k。
+
+**Q13. Why do the logits take so much memory for Gemma?**
+**EN:** Because the vocabulary is very large: about 262K tokens, the same tokenizer as Gemini 2.0 (Section 2.2). Each position produces one score per vocabulary entry, so 16 × 8,192 positions × 262K × 2 bytes is 64 GiB. A model with a 32K vocabulary would need about 8 times less.
+**中文：** 因為詞彙表非常大：約 262K 個 token，和 Gemini 2.0 使用相同的 tokenizer（Section 2.2）。每個位置都會對詞彙表中每個詞產生一個分數，所以 16 × 8,192 個位置 × 262K × 2 bytes 就是 64 GiB。如果詞彙表只有 32K，大約只需要八分之一。
+
+**Q14. The report's Table 3 lists about 4.7 GB of KV for the 4B model at 32K. Doesn't that contradict your 0.79 GB?**
+**EN:** Table 3 gives 8.0 GB of BF16 weights and 12.7 GB with KV, so about 4.7 GB of KV. That is close to what global-only attention would need (34 layers × 32,768 tokens × 4 KiB ≈ 4.56 GB), so the table appears not to subtract the savings from the local layers; the report doesn't explain it. For our comparison we use Figure 5, which reports the KV overhead of the sliding-window configuration directly.
+**中文：** Table 3 列出 BF16 權重 8.0 GB、加上 KV 後 12.7 GB，所以 KV 約 4.7 GB。這接近全部使用全域注意力時的需求（34 層 × 32,768 個 token × 4 KiB ≈ 4.56 GB），所以這張表看起來沒有扣除局部層的節省；報告本身沒有說明。我們的比較使用 Figure 5，因為它直接回報了滑動視窗設定的 KV 額外負擔。
+
+**Q15. Does Gemma 3 really handle 128K tokens?**
+**EN:** Yes, up to 128K. The models are pre-trained on 32K sequences and then extended to 128K with RoPE rescaling (factor 8) at the end of pre-training. The report notes they generalize to 128K but degrade quickly beyond that (Section 5.3).
+**中文：** 可以，最多到 128K。模型先用 32K 的序列預訓練，在預訓練最後階段用 RoPE 縮放（倍數 8）延伸到 128K。報告指出模型能延伸到 128K，但超過之後會快速變差（Section 5.3）。
+
 ---
 
 ## References

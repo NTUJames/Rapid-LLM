@@ -1,0 +1,3 @@
+model,layers,hidden_dim,intermediate_size,query_heads,kv_heads,head_dim,vocab_size,window_size,local_layers,global_layers
+Gemma 2 2B,26,2304,9216,8,4,256,256000,4096,13,13
+Gemma 3 4B,34,2560,10240,8,4,256,262208,1024,29,5
